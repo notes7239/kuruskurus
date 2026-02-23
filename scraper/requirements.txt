@@ -1,0 +1,23 @@
+# Web Scraping
+scrapy==2.11.2
+scrapy-user-agents==0.1.1
+scrapy-rotating-proxies==0.6.2
+
+# API
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+
+# Database
+sqlalchemy[asyncio]==2.0.36
+asyncpg==0.30.0
+psycopg2-binary==2.9.10
+
+# Config
+pydantic-settings==2.7.0
+python-dotenv==1.0.1
+
+# HTTP
+httpx==0.28.1
+
+# Utils
+python-slugify==8.0.4

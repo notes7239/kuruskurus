@@ -1,0 +1,15 @@
+{
+  "recommendations": [
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "bradlc.vscode-tailwindcss",
+    "ms-azuretools.vscode-docker",
+    "rangav.vscode-thunder-client",
+    "eamodio.gitlens",
+    "csstools.postcss",
+    "yoavbls.pretty-ts-errors",
+    "ms-python.python",
+    "ms-python.pylance",
+    "charliermarsh.ruff"
+  ]
+}

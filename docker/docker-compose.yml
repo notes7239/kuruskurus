@@ -1,0 +1,91 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: kurus_postgres
+    ports:
+      - '5432:5432'
+    environment:
+      POSTGRES_USER: kuruskurus
+      POSTGRES_PASSWORD: changeme
+      POSTGRES_DB: kuruskurus
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U kuruskurus']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: kurus_redis
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  elasticsearch:
+    image: elasticsearch:8.15.0
+    container_name: kurus_elasticsearch
+    ports:
+      - '9200:9200'
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - 'ES_JAVA_OPTS=-Xms512m -Xmx512m'
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ['CMD-SHELL', 'curl -f http://localhost:9200/_cluster/health || exit 1']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  ai-service:
+    build:
+      context: ../ai-service
+      dockerfile: Dockerfile
+    container_name: kurus_ai_service
+    ports:
+      - '8001:8001'
+    environment:
+      AI_SERVICE_PORT: 8001
+      DATABASE_URL: postgresql+asyncpg://kuruskurus:changeme@postgres:5432/kuruskurus
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      BACKEND_API_URL: http://host.docker.internal:3001/api/v1
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  scraper:
+    build:
+      context: ../scraper
+      dockerfile: Dockerfile
+    container_name: kurus_scraper
+    ports:
+      - '8000:8000'
+    environment:
+      SCRAPER_PORT: 8000
+      DATABASE_URL: postgresql+asyncpg://kuruskurus:changeme@postgres:5432/kuruskurus
+      SYNC_DATABASE_URL: postgresql://kuruskurus:changeme@postgres:5432/kuruskurus
+      BACKEND_API_URL: http://host.docker.internal:3001/api/v1
+      AI_SERVICE_URL: http://ai-service:8001
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  redis_data:
+  elasticsearch_data:
